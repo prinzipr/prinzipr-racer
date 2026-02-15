@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head><title>Debug</title></head>
+<body style="background:#000;color:#0f0;font-family:monospace;padding:20px;white-space:pre-wrap;">
+<h2>JS Module Debug</h2>
+<pre id="log"></pre>
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+}
+</script>
+<script type="module">
+var log = document.getElementById('log');
+function l(msg) { log.textContent += msg + '\n'; }
+
+window.addEventListener('unhandledrejection', function(e) {
+    l('UNHANDLED REJECTION: ' + e.reason);
+    if (e.reason && e.reason.stack) l(e.reason.stack);
+});
+
+window.onerror = function(msg, url, line, col, err) {
+    l('GLOBAL ERROR: ' + msg + ' at ' + url + ':' + line);
+    if (err && err.stack) l(err.stack);
+};
+
+async function run() {
+    try {
+        l('Step 1: import config.js');
+        var m1 = await import('./js/config.js');
+        l('  keys: ' + Object.keys(m1));
+        l('  default: ' + (typeof m1.default) + ' width=' + (m1.default && m1.default.width));
+
+        l('\nStep 2: import utils.js');
+        var m2 = await import('./js/utils.js');
+        l('  keys: ' + Object.keys(m2));
+        l('  default: ' + (typeof m2.default));
+
+        l('\nStep 3: import three');
+        var m3 = await import('three');
+        l('  loaded, BoxGeometry: ' + (typeof m3.BoxGeometry));
+
+        l('\nStep 4: import road.js');
+        try {
+            var m4 = await import('./js/road.js');
+            l('  keys: ' + Object.keys(m4));
+            l('  default: ' + (typeof m4.default));
+            if (m4.default) {
+                l('  Road keys: ' + Object.keys(m4.default));
+                l('  buildTrack: ' + typeof m4.default.buildTrack);
+            } else {
+                l('  WARNING: default export is ' + m4.default);
+                l('  All exports: ' + JSON.stringify(Object.keys(m4)));
+            }
+        } catch(e4) {
+            l('  ROAD IMPORT ERROR: ' + e4.message);
+            l('  ' + e4.stack);
+        }
+
+        l('\nStep 5: import scene.js');
+        try {
+            var m5 = await import('./js/scene.js');
+            l('  default: ' + (typeof m5.default));
+        } catch(e5) {
+            l('  SCENE IMPORT ERROR: ' + e5.message);
+            l('  ' + e5.stack);
+        }
+
+        l('\nStep 6: import camera3d.js');
+        try {
+            var m6 = await import('./js/camera3d.js');
+            l('  default: ' + (typeof m6.default));
+        } catch(e6) {
+            l('  ERROR: ' + e6.message);
+        }
+
+        l('\nStep 7: import track3d.js');
+        try {
+            var m7 = await import('./js/track3d.js');
+            l('  default: ' + (typeof m7.default));
+        } catch(e7) {
+            l('  ERROR: ' + e7.message);
+        }
+
+        l('\nStep 8: import car3d.js');
+        try {
+            var m8 = await import('./js/car3d.js');
+            l('  default: ' + (typeof m8.default));
+        } catch(e8) {
+            l('  ERROR: ' + e8.message);
+        }
+
+        l('\nStep 9: import environment3d.js');
+        try {
+            var m9 = await import('./js/environment3d.js');
+            l('  default: ' + (typeof m9.default));
+        } catch(e9) {
+            l('  ERROR: ' + e9.message);
+        }
+
+        l('\nStep 10: import hud.js');
+        try {
+            var m10 = await import('./js/hud.js');
+            l('  default: ' + (typeof m10.default));
+        } catch(e10) {
+            l('  ERROR: ' + e10.message);
+        }
+
+        l('\nStep 11: import game.js');
+        try {
+            var m11 = await import('./js/game.js');
+            l('  default: ' + (typeof m11.default));
+        } catch(e11) {
+            l('  ERROR: ' + e11.message);
+        }
+
+        l('\n--- Testing game init ---');
+        var Game = m11 && m11.default;
+        if (Game) {
+            var c1 = document.createElement('canvas');
+            c1.id = 'game3d';
+            var c2 = document.createElement('canvas');
+            c2.id = 'hud';
+            document.body.appendChild(c1);
+            document.body.appendChild(c2);
+            try {
+                Game.init(c1, c2);
+                l('Game.init() OK');
+                Game.update(0.016);
+                l('Game.update() OK');
+                Game.render();
+                l('Game.render() OK');
+                l('\n=== ALL PASSED ===');
+            } catch(eg) {
+                l('GAME ERROR: ' + eg.message);
+                l(eg.stack);
+            }
+        }
+    } catch(e) {
+        l('OUTER ERROR: ' + e.message);
+        l(e.stack);
+    }
+}
+
+run();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head><title>Debug 2</title></head>
+<body style="background:#000;color:#0f0;font-family:monospace;padding:20px;">
+<pre id="log"></pre>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<script type="module">
+var log = document.getElementById('log');
+function l(msg) { log.textContent += msg + '\n'; }
+
+l('Test A: import road_test.js (minimal)');
+try {
+    var m = await import('./js/road_test.js');
+    l('  keys: ' + Object.keys(m));
+    l('  default: ' + typeof m.default);
+    l('  hello: ' + (m.default && m.default.hello()));
+} catch(e) { l('  ERROR: ' + e.message + '\n' + e.stack); }
+
+l('\nTest B: fetch road.js as text');
+try {
+    var resp = await fetch('./js/road.js');
+    var text = await resp.text();
+    l('  Length: ' + text.length + ' chars');
+    l('  First 100: ' + text.substring(0, 100));
+    l('  Last 50: ' + text.substring(text.length - 50));
+    l('  Has export: ' + text.includes('export default Road'));
+} catch(e) { l('  ERROR: ' + e.message); }
+
+l('\nTest C: import road.js directly');
+try {
+    var m2 = await import('./js/road.js');
+    l('  Module object keys: ' + Object.keys(m2));
+    l('  default: ' + typeof m2.default);
+    l('  default value: ' + String(m2.default).substring(0, 100));
+} catch(e) {
+    l('  IMPORT ERROR: ' + e.message);
+    l('  Stack: ' + e.stack);
+}
+
+l('\nTest D: eval road.js content (without imports)');
+try {
+    var resp2 = await fetch('./js/road.js');
+    var src = await resp2.text();
+    // Strip imports and export
+    var stripped = src
+        .replace(/^import .+$/gm, '')
+        .replace(/^export .+$/gm, '');
+    l('  Stripped length: ' + stripped.length);
+    // Try to parse it
+    var fn = new Function('CONFIG', 'Util', stripped + '\nreturn Road;');
+    var CONFIG = (await import('./js/config.js')).default;
+    var Util = (await import('./js/utils.js')).default;
+    var Road = fn(CONFIG, Util);
+    l('  Road type: ' + typeof Road);
+    l('  buildTrack: ' + typeof Road.buildTrack);
+    if (Road.buildTrack) {
+        var segs = Road.buildTrack();
+        l('  Segments: ' + segs.length);
+    }
+} catch(e) {
+    l('  EVAL ERROR: ' + e.message);
+    l('  Stack: ' + e.stack);
+}
+</script>
+</body>
+</html>
